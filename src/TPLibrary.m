@@ -9,7 +9,8 @@ NSString *const TPLibraryScanProgressNotification = @"TPLibraryScanProgress";
 BOOL TPIsSupportedExtension(NSString *ext) {
     ext = [ext lowercaseString];
     return [ext isEqualToString:@"mp3"] || [ext isEqualToString:@"opus"] || [ext isEqualToString:@"ogg"] ||
-           [ext isEqualToString:@"flac"] || [ext isEqualToString:@"m4a"] || [ext isEqualToString:@"m4b"];
+           [ext isEqualToString:@"flac"] || [ext isEqualToString:@"m4a"] || [ext isEqualToString:@"m4b"] ||
+           [ext isEqualToString:@"wav"] || [ext isEqualToString:@"ape"];
 }
 
 static NSInteger TPCompareTracksByTitle(id a, id b, void *ctx) {
@@ -302,7 +303,34 @@ static NSString *const kTPITunesMusicDir = @"/var/mobile/Media/iTunes_Control/Mu
         struct stat st;
         if (stat([path fileSystemRepresentation], &st) != 0) continue;
         TPTrack *t = [cached objectForKey:path];
-        if (t && t.fileSize == (unsigned long long)st.st_size && fabs(t.mtime - (double)st.st_mtime) < 1.0) {
+        BOOL isAPEPath = [[[path pathExtension] lowercaseString] isEqualToString:@"ape"];
+
+        // Refresh old APE entries created before metadata cleanup was added.
+        BOOL apeTitleIsWindowsPath = NO;
+        if (isAPEPath && [t.title length] >= 3) {
+            unichar drive = [t.title characterAtIndex:0];
+            unichar colon = [t.title characterAtIndex:1];
+            unichar slash = [t.title characterAtIndex:2];
+
+            BOOL driveLetter =
+                ((drive >= 'A' && drive <= 'Z') ||
+                 (drive >= 'a' && drive <= 'z'));
+
+            apeTitleIsWindowsPath =
+                driveLetter && colon == ':' &&
+                (slash == 0x5C || slash == '/');
+        }
+
+        BOOL apeHasOldPlaceholder =
+            [[t.album description] caseInsensitiveCompare:@"Unknown Title"] == NSOrderedSame;
+
+        BOOL apeNeedsMetadataRefresh = isAPEPath && t &&
+            (!(t.duration > 0.0) ||
+             apeTitleIsWindowsPath ||
+             apeHasOldPlaceholder);
+        if (t && !apeNeedsMetadataRefresh &&
+            t.fileSize == (unsigned long long)st.st_size &&
+            fabs(t.mtime - (double)st.st_mtime) < 1.0) {
             [result addObject:t];
         } else {
             changed = YES;

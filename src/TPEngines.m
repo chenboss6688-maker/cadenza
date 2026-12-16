@@ -1,4 +1,5 @@
 #import "TPEngines.h"
+#import "TPApeSource.h"
 #import "TPTags.h"
 #include "tp_opusfile.h"
 #include "tp_flac.h"
@@ -612,8 +613,10 @@ enum { kOpusMaxFrame = 5760 };
 @end
 
 id<TPAudioEngine> TPNewEngineForPath(NSString *path) {
+    NSString *extension = [[path pathExtension] lowercaseString];
     id src = TPPathIsOpus(path) ? (id)[[[TPOpusSource alloc] init] autorelease]
            : TPPathIsFlac(path) ? (id)[[[TPFlacSource alloc] init] autorelease]
-                                : (id)[[[TPExtSource alloc] init] autorelease];
+           : [extension isEqualToString:@"ape"] ? (id)[[[TPApeSource alloc] init] autorelease]
+                                                : (id)[[[TPExtSource alloc] init] autorelease];
     return [[[TPPCMEngine alloc] initWithSource:src] autorelease];
 }

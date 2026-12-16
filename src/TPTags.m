@@ -1,7 +1,9 @@
 #import "TPTags.h"
+#import "TPApeTags.h"
 #include "tp_opusfile.h"
 #include "tp_flac.h"
 #include "tp_mp4.h"
+#include <AudioToolbox/AudioToolbox.h>
 #include <stdlib.h>
 
 BOOL TPPathIsOpus(NSString *path) {
@@ -76,10 +78,43 @@ static TPID3Info *TPReadMp4Tags(NSString *path) {
     return info;
 }
 
+// WAV is decoded by the system ExtAudioFile codec. The ID3 reader remains
+// useful for WAV files that carry an ID3 chunk, but its MP3 frame scanner cannot
+// calculate WAV duration. Obtain the real duration from Core Audio instead.
+static TPID3Info *TPReadWAVTags(NSString *path, unsigned long long fileSize) {
+    NSURL *url = [NSURL fileURLWithPath:path];
+    ExtAudioFileRef ext = NULL;
+    if (ExtAudioFileOpenURL((CFURLRef)url, &ext) != noErr || !ext) return nil;
+
+    AudioStreamBasicDescription format;
+    UInt32 size = sizeof(format);
+    BOOL valid = ExtAudioFileGetProperty(ext, kExtAudioFileProperty_FileDataFormat,
+                                         &size, &format) == noErr &&
+                 format.mChannelsPerFrame >= 1 && format.mChannelsPerFrame <= 2 &&
+                 format.mSampleRate >= 8000.0;
+
+    SInt64 frames = 0;
+    size = sizeof(frames);
+    BOOL hasLength = ExtAudioFileGetProperty(ext, kExtAudioFileProperty_FileLengthFrames,
+                                              &size, &frames) == noErr;
+    ExtAudioFileDispose(ext);
+    if (!valid) return nil;
+
+    (void)fileSize;
+    TPID3Info *info = [[[TPID3Info alloc] init] autorelease];
+    if (hasLength && frames > 0 && format.mSampleRate > 0.0)
+        info.duration = (double)frames / format.mSampleRate;
+    return info;
+}
+
 TPID3Info *TPReadTagsForPath(NSString *path, unsigned long long fileSize) {
     if (TPPathIsOpus(path)) return TPReadOpusTags(path);
     if (TPPathIsFlac(path)) return TPReadFlacTags(path);
     if (TPPathIsMp4(path)) return TPReadMp4Tags(path);
+    if ([[[path pathExtension] lowercaseString] isEqualToString:@"ape"])
+        return TPApeReadTagsForPath(path);
+    if ([[[path pathExtension] lowercaseString] isEqualToString:@"wav"])
+        return TPReadWAVTags(path, fileSize);
     return [TPID3Info readFileAtPath:path fileSize:fileSize];
 }
 
@@ -108,6 +143,8 @@ NSData *TPReadArtworkForPath(NSString *path) {
         free(p);
         return d;
     }
+    if ([[[path pathExtension] lowercaseString] isEqualToString:@"ape"])
+        return TPApeReadArtworkForPath(path);
     return [TPID3Info artworkDataForFileAtPath:path];
 }
 
