@@ -1,6 +1,6 @@
 <h1 align="center">Cadenza</h1>
 <p align="center"><b>A fast, beautiful, gapless music player for iPhone and iPod touch, on every iOS from 4.2.1 to 17.</b><br>
-Apple-Music-style UI &middot; MP3, AAC / ALAC (M4A), Opus and FLAC &middot; keeps playing in the background &middot; under 2 MB</p>
+Apple-Music-style UI &middot; MP3, WAV, AAC / ALAC (M4A), Opus and FLAC &middot; keeps playing in the background &middot; under 2 MB</p>
 
 <p align="center">
   <img src="docs/screenshots/albums.png" width="300" alt="Cadenza: the Albums page with Recently Played and Recently Added shelves">
@@ -26,9 +26,10 @@ jailbreak on some iOS versions, see [Option 4](#option-4-no-jailbreak-the-ipa-wi
 * **Equalizer** (Settings -> Equalizer): 5 or 10 bands (5 by default), off by default, presets (Rock, Bass Boost, Vocal, ...)
   and your own saved presets. Cheap enough for a 2G: a flat or switched-off equalizer costs nothing, and boosts lower the
   volume a little so loud songs do not clip.
-* **Plays what you actually have.** **MP3**, **AAC and Apple Lossless** (`.m4a` / `.m4b`, decoded by the OS's own codecs, so
-  they cost no extra code), **Opus** (`.opus`, with a bundled libopus: CD-like quality at a fraction of the size, which
-  matters on a small device) and **FLAC** (`.flac`, up to 24 bit / any sample rate).
+* **Plays what you actually have.** **MP3**, **WAV** (`.wav`, decoded by the OS's AudioToolbox codec), **AAC and Apple
+  Lossless** (`.m4a` / `.m4b`, decoded by the OS's own codecs, so they cost no extra code), **Opus** (`.opus`, with a
+  bundled libopus: CD-like quality at a fraction of the size, which matters on a small device) and **FLAC** (`.flac`,
+  up to 24 bit / any sample rate).
 * **Finds your iTunes music.** Songs synced with iTunes (`/var/mobile/Media/iTunes_Control/Music`) show up in the library
   too. Settings > Include iTunes Music turns that off.
 * **Beautiful.** An Apple-Music-inspired interface with big artwork, a colour-tinted Now Playing sheet,

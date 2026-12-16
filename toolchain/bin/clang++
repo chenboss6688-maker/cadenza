@@ -36,16 +36,18 @@ def main(argv):
         m = re.match(r"[a-z0-9]+-apple-ios([0-9.]+)", target)
         if m:
             minver = m.group(1)
-    if arch not in ("armv6",):
-        sys.exit("ios4 clang shim: only armv6 is supported here (got %s)" % arch)
+    if arch not in ("armv6", "armv7"):
+        sys.exit("ios4 clang shim: only armv6 and armv7 are supported here (got %s)" % arch)
 
     compiling = any(a in ("-c", "-S", "-E", "-fsyntax-only") for a in rest)
     if compiling:
         cmd = [REAL_CLANG, "-target", "%s-apple-ios%s" % (arch, minver), "-marm",
                "-fno-stack-protector", "-U_FORTIFY_SOURCE", "-D_FORTIFY_SOURCE=0",
                "-fobjc-runtime=ios-%s" % minver,
-               "-Wno-deprecated-declarations", "-Wno-unknown-warning-option"] + rest
-        os.execv(REAL_CLANG, cmd)
+               "-Wno-deprecated-declarations", "-Wno-unknown-warning-option"]
+        if arch == "armv7":
+            cmd.append("-mno-movt")
+        os.execv(REAL_CLANG, cmd + rest)
 
     # ---- link
     objs, out, libs = [], "a.out", []
@@ -68,7 +70,7 @@ def main(argv):
                 or a.startswith("-O") or a.startswith("-g") or a in ("-dynamiclib", "-bundle", "-shared"):
             j += 1; continue
         link.append(a); j += 1
-    cmd = [sys.executable, LINKER, "-syslibroot", sysroot or os.environ.get("IOS4_SDK", ""), "-min", minver, "-o", out] + link
+    cmd = [sys.executable, LINKER, "-syslibroot", sysroot or os.environ.get("IOS4_SDK", ""), "-min", minver, "-arch", arch, "-o", out] + link
     sys.exit(subprocess.call(cmd))
 
 main(sys.argv[1:])
